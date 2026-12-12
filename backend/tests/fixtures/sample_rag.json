@@ -1,0 +1,72 @@
+{
+  "schema_version": "0.3.0-test",
+  "notes": [
+    {
+      "id": "note-public-1",
+      "type": "projects",
+      "title": "Public note A",
+      "source": "fixture",
+      "visibility": "public",
+      "verified": true,
+      "verification_scope": "internal_review",
+      "text": "Fixture body for project alpha.",
+      "source_path": "fixture/a.md"
+    },
+    {
+      "id": "note-private-1",
+      "type": "projects",
+      "title": "Private note",
+      "source": "fixture",
+      "visibility": "private",
+      "verified": true,
+      "verification_scope": "internal_review",
+      "text": "Should not ingest.",
+      "source_path": "fixture/b.md"
+    },
+    {
+      "id": "note-unverified-1",
+      "type": "projects",
+      "title": "Unverified",
+      "source": "fixture",
+      "visibility": "public",
+      "verified": false,
+      "verification_scope": "internal_review",
+      "text": "Not reviewed.",
+      "source_path": "fixture/c.md"
+    },
+    {
+      "id": "note-public-2",
+      "type": "skills",
+      "title": "Public note B",
+      "source": "fixture",
+      "visibility": "public",
+      "verified": true,
+      "verification_scope": "internal_review",
+      "text": "Fixture body for topic beta.",
+      "source_path": "fixture/d.md"
+    }
+  ],
+  "relations": [
+    {
+      "source_id": "note-public-1",
+      "type": "RELATED_TO",
+      "target_id": "note-public-2",
+      "status": "source_reviewed",
+      "basis": "fixture"
+    },
+    {
+      "source_id": "note-private-1",
+      "type": "RELATED_TO",
+      "target_id": "note-public-1",
+      "status": "source_reviewed",
+      "basis": "fixture"
+    },
+    {
+      "source_id": "note-public-1",
+      "type": "INVALID_TYPE",
+      "target_id": "note-public-2",
+      "status": "source_reviewed",
+      "basis": "fixture"
+    }
+  ]
+}

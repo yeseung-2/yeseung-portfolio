@@ -1,0 +1,27 @@
+# Secrets and credentials (Cursor AI context boundary — not a full security guarantee)
+.env
+.env.*
+!.env.example
+
+**/.venv/
+**/node_modules/
+
+.cache/
+
+# Personal data and knowledge base
+data/
+vault/
+Yeseung_Portfolio_KB*/
+**/Obsidian*/
+**/personal*.json
+evaluation/results/
+
+# Credentials patterns
+*.pem
+**/credentials*.json
+**/admin_credentials*
+*telegram*token*
+**/neo4j*credentials*
+
+evaluation/chunking_eval_questions.json
+publication_policy.json

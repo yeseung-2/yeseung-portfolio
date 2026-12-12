@@ -1,0 +1,22 @@
+{
+  "approved_date": "YYYY-MM-DD",
+  "approved_categories": [
+    "실명 및 영문명",
+    "대학교 및 전공",
+    "프로젝트 상세 내용",
+    "개인별 기여도 및 기술 스택",
+    "수상 및 대외활동"
+  ],
+  "default": "private",
+  "contact_photo": "public_approved_display_only",
+  "unverified": "exclude_from_rag",
+  "third_party": "anonymized_only",
+  "deployment": "not_performed",
+  "contact_photo_note_ids": [],
+  "blocked_note_ids": [],
+  "profile_hub_note_ids": [],
+  "allowed_relation_status": "source_reviewed",
+  "graph_expansion": {
+    "max_extra_hops_via_profile_hub": 0
+  }
+}

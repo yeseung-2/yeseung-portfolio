@@ -1,0 +1,70 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+**/credentials*.json
+**/admin_credentials*
+*telegram*token*
+
+# Build / cache
+.cache/
+dist/
+out/
+coverage/
+.pytest_cache/
+*.egg-info/
+
+# Python
+.venv/
+evaluation/.venv-ragas/
+__pycache__/
+*.pyc
+
+# Node.js
+node_modules/
+.next/
+
+# Personal knowledge base
+data/
+vault/
+Yeseung_Portfolio_KB*/
+**/Obsidian*/
+*.zip
+
+# Personal / evaluation artifacts
+**/personal*.json
+evaluation/results/
+evaluation/chunking_eval_questions.json
+publication_policy.json
+
+# Research and evaluation stay on disk and out of Git.
+/evaluation/
+/.production-verify/
+
+# Experiment runners. Production chat uses app/llm/response_*.py instead.
+backend/app/llm/benchmark/
+backend/app/rag/before_after_runner.py
+backend/app/rag/holdout.py
+backend/app/rag/experiment.py
+backend/app/ingestion/chunking_eval.py
+backend/app/ingestion/chunking_eval_runner.py
+backend/app/retrieval/metrics.py
+backend/scripts/compare_chunking.py
+backend/scripts/compare_llm.py
+backend/scripts/compare_rag.py
+backend/scripts/compare_retrieval.py
+backend/tests/test_before_after_eval.py
+backend/tests/test_compare_llm.py
+backend/tests/test_chunking_eval.py
+backend/tests/research/
+backend/tests/fixtures/holdout_synthetic.json
+backend/tests/fixtures/holdout_dev_overlap.json
+backend/tests/fixtures/chunking_eval_questions.json
+
+# Database credentials (local exports / dumps)
+**/neo4j*credentials*
+**/.neo4j/
+
+# macOS
+.DS_Store

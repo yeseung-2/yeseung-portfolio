@@ -1,0 +1,20 @@
+{
+  "approved_date": "2026-12-10",
+  "approved_categories": [
+    "실명 및 영문명",
+    "대학교 및 전공",
+    "프로젝트 상세 내용",
+    "수상 및 대외활동",
+    "조직에 대한 가치관",
+    "휴대전화 번호",
+    "프로필 사진"
+  ],
+  "default": "private",
+  "contact_photo": "public_approved_display_only",
+  "unverified": "exclude_from_rag",
+  "third_party": "anonymized_only",
+  "deployment": "not_performed",
+  "contact_photo_note_ids": ["note-contact-photo"],
+  "blocked_note_ids": ["note-contact"],
+  "allowed_relation_status": "source_reviewed"
+}
