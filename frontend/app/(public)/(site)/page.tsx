@@ -8,7 +8,7 @@ import { Journey } from "@/components/home/Journey";
 import { KnowledgePreview } from "@/components/home/KnowledgePreview";
 import { SelectedWork } from "@/components/home/SelectedWork";
 import { containerClass, sectionClass } from "@/components/layout/container";
-import { loadRequestPortfolio } from "@/lib/content/dynamic";
+import { loadHomeContent } from "@/lib/content/dynamic";
 import { buildTimeline } from "@/lib/content/timeline";
 
 export const metadata: Metadata = {
@@ -23,7 +23,7 @@ export default function HomePage() {
     <main>
       <Hero />
       <Suspense fallback={loading}>
-        <Work />
+        <HomeDynamic />
       </Suspense>
       <section aria-labelledby="how-i-think" className="bg-surface">
         <div className={`${containerClass} ${sectionClass}`}>
@@ -33,33 +33,19 @@ export default function HomePage() {
           <ThinkingProcess />
         </div>
       </section>
-      <Suspense fallback={loading}>
-        <Path />
-      </Suspense>
       <AiIntro />
-      <Suspense fallback={loading}>
-        <Close />
-      </Suspense>
     </main>
   );
 }
 
-async function Work() {
-  const content = await loadRequestPortfolio();
-  return <SelectedWork available={content.available} projects={content.projects} />;
-}
-
-async function Path() {
-  const content = await loadRequestPortfolio();
+async function HomeDynamic() {
+  const content = await loadHomeContent();
   return (
     <>
+      <SelectedWork available={content.available} projects={content.projects} />
       <Journey available={content.available} items={buildTimeline(content)} />
-      <KnowledgePreview graph={content.graph} />
+      <KnowledgePreview />
+      <ContactClose links={content.settings.contactLinks} />
     </>
   );
-}
-
-async function Close() {
-  const content = await loadRequestPortfolio();
-  return <ContactClose links={content.settings.contactLinks} />;
 }

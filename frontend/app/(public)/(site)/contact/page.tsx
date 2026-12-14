@@ -4,7 +4,7 @@ import { containerClass } from "@/components/layout/container";
 import { ArrowLink } from "@/components/ui/Button";
 import { Notice, UNAVAILABLE } from "@/components/ui/Notice";
 import { PageIntro } from "@/components/ui/PageIntro";
-import { loadRequestPortfolio } from "@/lib/content/dynamic";
+import { loadPublicContactChecked } from "@/lib/content/dynamic";
 import { isPublicHref } from "@/lib/content/sanitize";
 
 export const metadata: Metadata = {
@@ -36,12 +36,12 @@ export default function ContactPage() {
 }
 
 async function Links() {
-  const content = await loadRequestPortfolio();
-  const links = content.settings.contactLinks.filter((link) => isPublicHref(link.href));
+  const { available, contactLinks } = await loadPublicContactChecked();
+  const links = contactLinks.filter((link) => isPublicHref(link.href));
   if (links.length === 0) {
     return (
       <div className="border-t border-ink pt-8">
-        <Notice>{content.available ? "공개 연락처를 준비하고 있습니다." : UNAVAILABLE}</Notice>
+        <Notice>{available ? "공개 연락처를 준비하고 있습니다." : UNAVAILABLE}</Notice>
       </div>
     );
   }

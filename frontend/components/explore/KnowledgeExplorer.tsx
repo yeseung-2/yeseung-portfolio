@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { AskButton } from "@/components/chat/AskButton";
 import { useChat } from "@/components/chat/ChatProvider";
 import { ExplorerHeader } from "@/components/explore/ExplorerHeader";
 import { categoryColor, categoryLabel, relationLabel } from "@/lib/content/categories";
@@ -80,7 +79,7 @@ export function KnowledgeExplorer({ graph }: { graph: PublicGraph }) {
   }
 
   return (
-    <>
+    <div className="flex min-h-0 flex-1 flex-col">
       <ExplorerHeader>
         <div className="flex gap-3">
           <input
@@ -102,7 +101,7 @@ export function KnowledgeExplorer({ graph }: { graph: PublicGraph }) {
           </button>
         </div>
       </ExplorerHeader>
-      <div className="relative flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <aside
           id="explorer-filters"
           aria-label="필터와 문서 목록"
@@ -129,8 +128,8 @@ export function KnowledgeExplorer({ graph }: { graph: PublicGraph }) {
                       className={`flex w-full items-center gap-3 py-2 text-left text-sm ${active.size === 0 || on ? "text-ink" : "text-muted"}`}
                     >
                       <span
-                        className="size-2.5 rounded-full"
-                        style={{ background: categoryColor(category), opacity: active.size === 0 || on ? 1 : 0.3 }}
+                        className="size-2.5 shrink-0 rounded-full border border-line"
+                        style={{ background: categoryColor(category), opacity: active.size === 0 || on ? 0.85 : 0.25 }}
                         aria-hidden="true"
                       />
                       <span className="flex-1">{categoryLabel(category)}</span>
@@ -160,12 +159,11 @@ export function KnowledgeExplorer({ graph }: { graph: PublicGraph }) {
             </ul>
           </section>
         </aside>
-        <section aria-label="지식 그래프" className="relative isolate min-w-0 flex-1">
+        <section aria-label="지식 그래프" className="relative isolate min-h-0 min-w-0 flex-1">
           <GraphCanvas graph={graph} visibleIds={visibleIds} selectedId={selected?.id ?? null} neighborIds={neighborIds} onSelect={select} />
           <p className="pointer-events-none absolute left-5 top-2 text-sm text-muted">
             {graph.synthetic ? "개발용 합성 데이터 · " : ""}문서 {visible.length}, 관계 {graph.edges.length}
           </p>
-          <AskButton placement="absolute bottom-5 right-5" />
         </section>
         {selected ? (
           <Detail
@@ -181,7 +179,7 @@ export function KnowledgeExplorer({ graph }: { graph: PublicGraph }) {
           />
         ) : null}
       </div>
-    </>
+    </div>
   );
 }
 

@@ -1,12 +1,7 @@
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { loadRequestPortfolio } from "@/lib/content/dynamic";
+import { loadPublicFooter } from "@/lib/content/dynamic";
 
 export async function DynamicFooter() {
-  const content = await loadRequestPortfolio();
-  return (
-    <SiteFooter
-      contactLinks={content.settings.contactLinks}
-      showSyntheticNote={content.projects.some((project) => project.synthetic)}
-    />
-  );
+  const { contactLinks, showSyntheticNote } = await loadPublicFooter();
+  return <SiteFooter contactLinks={contactLinks} showSyntheticNote={showSyntheticNote} />;
 }

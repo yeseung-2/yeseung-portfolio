@@ -5,7 +5,9 @@ import { containerClass, sectionClass } from "@/components/layout/container";
 import { ArrowLink } from "@/components/ui/Button";
 import { Notice, UNAVAILABLE } from "@/components/ui/Notice";
 import { PageIntro } from "@/components/ui/PageIntro";
-import { loadRequestPortfolio } from "@/lib/content/dynamic";
+import { loadPublicProfile, loadPublicValues } from "@/lib/content/dynamic";
+import { loadPortfolioContent } from "@/lib/content/repository";
+import { mockContent } from "@/lib/mode";
 
 export const metadata: Metadata = {
   title: "About",
@@ -64,8 +66,8 @@ export default function AboutPage() {
 }
 
 async function Introduction() {
-  const content = await loadRequestPortfolio();
-  const profile = content.profile;
+  const profile = await loadPublicProfile();
+  const available = mockContent ? (await loadPortfolioContent()).available : profile !== undefined;
   return (
     <section aria-label="소개" className="grid grid-cols-1 gap-8 border-t border-ink pt-8 md:grid-cols-12 md:gap-x-8">
       <h2 className="text-lg font-semibold md:col-span-4">{profile?.displayName ?? "Yeseung Koo"}</h2>
@@ -73,7 +75,7 @@ async function Introduction() {
         {profile?.summary ? (
           <p className="type-title !font-medium !leading-[1.4]">{profile.summary}</p>
         ) : (
-          <Notice>{content.available ? "개인 소개는 검수를 마친 뒤 공개합니다." : UNAVAILABLE}</Notice>
+          <Notice>{available ? "개인 소개는 검수를 마친 뒤 공개합니다." : UNAVAILABLE}</Notice>
         )}
       </div>
     </section>
@@ -81,15 +83,15 @@ async function Introduction() {
 }
 
 async function Values() {
-  const content = await loadRequestPortfolio();
-  if (content.values.length === 0) return <div className="pt-20 md:pt-32" />;
+  const values = await loadPublicValues();
+  if (values.length === 0) return <div className="pt-20 md:pt-32" />;
   return (
     <section aria-labelledby="values" className={sectionClass}>
       <h2 id="values" className="type-title mb-12">
         핵심 가치관
       </h2>
       <ul className="grid grid-cols-1 gap-x-8 gap-y-14 md:grid-cols-2">
-        {content.values.map((value, index) => (
+        {values.map((value, index) => (
           <li key={value.id} className={index % 2 === 1 ? "md:mt-24" : ""}>
             <h3 className="type-title">{value.title}</h3>
             {value.summary ? <p className="mt-4 max-w-md text-muted">{value.summary}</p> : null}

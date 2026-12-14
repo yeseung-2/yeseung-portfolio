@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { containerClass } from "@/components/layout/container";
 import { Notice, UNAVAILABLE } from "@/components/ui/Notice";
-import { loadRequestPortfolio } from "@/lib/content/dynamic";
+import { loadPublicProfile, loadPublicProjectsChecked, loadPublicTimeline } from "@/lib/content/dynamic";
 import { orderProjects } from "@/lib/content/order";
 import { publishedActivities } from "@/lib/content/timeline";
 import type { Skill } from "@/types/portfolio";
@@ -72,8 +72,14 @@ function SkillBlock({ skills }: { skills: Skill[] }) {
 }
 
 async function Resume() {
-  const content = await loadRequestPortfolio();
-  const projects: Entry[] = orderProjects(content.projects).map((project) => ({
+  const [{ resume, graph }, { available, projects: projectList }, profile] = await Promise.all([
+    loadPublicTimeline(),
+    loadPublicProjectsChecked(),
+    loadPublicProfile(),
+  ]);
+  const profileRecord = profile ?? null;
+  const content = { ...resume, graph, available, projects: projectList, profile: profileRecord };
+  const projects: Entry[] = orderProjects(projectList).map((project) => ({
     id: project.slug,
     title: project.title,
     organization: project.role ?? "",
@@ -82,7 +88,16 @@ async function Resume() {
     href: `/work/${project.slug}`,
   }));
   const awards: Entry[] = content.awards.map((award) => ({ ...award, organization: award.issuer }));
-  const activities: Entry[] = publishedActivities(content);
+  const activities: Entry[] = publishedActivities({
+    origin: "api",
+    available,
+    profile: profile ?? null,
+    projects: projectList,
+    ...resume,
+    values: [],
+    graph,
+    settings: { contactLinks: [] },
+  });
   const count = content.education.length + content.experience.length + projects.length + activities.length + awards.length + content.skills.length;
 
   return (

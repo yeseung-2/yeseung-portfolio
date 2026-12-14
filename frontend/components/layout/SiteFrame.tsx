@@ -8,7 +8,7 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
   return (
     <>
       <SiteHeader />
-      <div id="content" className="flex-1 overflow-x-clip">
+      <div id="content" className="flex min-h-0 flex-1 flex-col overflow-x-clip">
         {children}
       </div>
       <Suspense fallback={<SiteFooter contactLinks={[]} showSyntheticNote={false} />}>

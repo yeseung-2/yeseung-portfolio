@@ -4,7 +4,7 @@ import { containerClass } from "@/components/layout/container";
 import { CaseEntry } from "@/components/projects/CaseEntry";
 import { Notice, UNAVAILABLE } from "@/components/ui/Notice";
 import { PageIntro } from "@/components/ui/PageIntro";
-import { loadRequestPortfolio } from "@/lib/content/dynamic";
+import { loadPublicProjectsChecked } from "@/lib/content/dynamic";
 import { orderProjects } from "@/lib/content/order";
 
 export const metadata: Metadata = {
@@ -24,12 +24,12 @@ export default function WorkPage() {
 }
 
 async function Projects() {
-  const content = await loadRequestPortfolio();
-  const projects = orderProjects(content.projects);
+  const { available, projects: raw } = await loadPublicProjectsChecked();
+  const projects = orderProjects(raw);
   if (projects.length === 0) {
     return (
       <div className="min-h-[30vh] border-t border-ink pt-8">
-        <Notice>{content.available ? "프로젝트 사례를 정리하고 있습니다. 검수를 마친 사례부터 공개합니다." : UNAVAILABLE}</Notice>
+        <Notice>{available ? "프로젝트 사례를 정리하고 있습니다. 검수를 마친 사례부터 공개합니다." : UNAVAILABLE}</Notice>
       </div>
     );
   }

@@ -5,7 +5,6 @@ import type {
   Education,
   Experience,
   PortfolioProject,
-  PortfolioSettings,
   PortfolioSnapshot,
   Profile,
   ProjectLink,
@@ -273,39 +272,36 @@ async function readJson(url: string): Promise<unknown | null> {
   }
 }
 
-async function loadFromApi(): Promise<PortfolioSnapshot> {
+function publicRoot(): string | null {
   const base = apiBase();
-  if (!base) return unavailable();
-  const root = `${base}/api/v1/public`;
-  const [profilePayload, projectPayload, resumePayload, valuePayload, graphPayload, settingsPayload, contactPayload] =
-    await Promise.all([
-      readJson(`${root}/profile`),
-      readJson(`${root}/projects`),
-      readJson(`${root}/resume`),
-      readJson(`${root}/values`),
-      readJson(`${root}/graph`),
-      readJson(`${root}/settings`),
-      readJson(`${root}/contact`),
-    ]);
-  const profile = readProfile(profilePayload);
-  const projects = readProjects(projectPayload);
-  const resume = readResume(resumePayload);
-  const values = readValues(valuePayload);
-  const graph = readGraph(graphPayload);
-  const settings = readLinks(settingsPayload);
-  const contact = readLinks(contactPayload);
+  return base ? `${base}/api/v1/public` : null;
+}
+
+async function readPublic(path: string): Promise<unknown | null> {
+  const root = publicRoot();
+  if (!root) return null;
+  return readJson(`${root}/${path}`);
+}
+
+async function assembleSnapshot(parts: {
+  profile: Profile | null | undefined;
+  projects: PortfolioProject[] | undefined;
+  resume: Pick<PortfolioSnapshot, "experience" | "education" | "awards" | "skills"> | undefined;
+  values: Value[] | undefined;
+  graph: PublicGraph | undefined;
+  contact: ContactLink[] | undefined;
+}): Promise<PortfolioSnapshot> {
+  const { profile, projects, resume, values, graph, contact } = parts;
   if (
     profile === undefined ||
     !projects ||
     !resume ||
     !values ||
     !graph ||
-    !settings ||
     !contact
   ) {
     return unavailable();
   }
-  const settingsView: PortfolioSettings = { contactLinks: contact };
   return {
     origin: "api",
     available: true,
@@ -314,8 +310,51 @@ async function loadFromApi(): Promise<PortfolioSnapshot> {
     ...resume,
     values,
     graph,
-    settings: settingsView,
+    settings: { contactLinks: contact },
   };
+}
+
+async function loadFromApi(): Promise<PortfolioSnapshot> {
+  const [profilePayload, projectPayload, resumePayload, valuePayload, graphPayload, contactPayload] = await Promise.all([
+    readPublic("profile"),
+    readPublic("projects"),
+    readPublic("resume"),
+    readPublic("values"),
+    readPublic("graph"),
+    readPublic("contact"),
+  ]);
+  return assembleSnapshot({
+    profile: readProfile(profilePayload),
+    projects: readProjects(projectPayload),
+    resume: readResume(resumePayload),
+    values: readValues(valuePayload),
+    graph: readGraph(graphPayload),
+    contact: readLinks(contactPayload),
+  });
+}
+
+export async function fetchPublicProfile(): Promise<Profile | null | undefined> {
+  return readProfile(await readPublic("profile"));
+}
+
+export async function fetchPublicProjects(): Promise<PortfolioProject[] | undefined> {
+  return readProjects(await readPublic("projects"));
+}
+
+export async function fetchPublicResume(): Promise<Pick<PortfolioSnapshot, "experience" | "education" | "awards" | "skills"> | undefined> {
+  return readResume(await readPublic("resume"));
+}
+
+export async function fetchPublicValues(): Promise<Value[] | undefined> {
+  return readValues(await readPublic("values"));
+}
+
+export async function fetchPublicGraph(): Promise<PublicGraph | undefined> {
+  return readGraph(await readPublic("graph"));
+}
+
+export async function fetchPublicContact(): Promise<ContactLink[] | undefined> {
+  return readLinks(await readPublic("contact"));
 }
 
 export const apiRepository: ContentRepository = {
