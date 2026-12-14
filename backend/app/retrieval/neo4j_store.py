@@ -6,6 +6,7 @@ import numpy as np
 
 from app.ingestion.neo4j_schema import VECTOR_INDEX_NAME
 from app.ingestion.schema_allowlist import ALLOWED_RELATION_TYPES
+from app.retrieval.operational import OPERATIONAL_BLOCKED_NOTE_IDS, operational_cypher_filter
 from app.retrieval.scoring import cosine_similarity
 from app.retrieval.store import StoredEdge, StoredNote
 
@@ -26,6 +27,29 @@ RETURN node.id AS chunk_id,
 ORDER BY score DESC
 """
 
+# Operational search filters first and ranks after. The vector index returns its
+# global top k, so filtering its output would let unapproved notes push every
+# approved note out of the result. The score uses the index's cosine scale.
+_OPERATIONAL_VECTOR_CYPHER = """
+MATCH (n:Note)-[:HAS_CHUNK]->(c:Chunk)
+WHERE n.visibility = 'public' AND n.verified = true
+  AND c.embedding IS NOT NULL
+__OPERATIONAL__
+WITH n, c, vector.similarity.cosine(c.embedding, $embedding) AS score
+RETURN c.id AS chunk_id,
+       n.id AS note_id,
+       n.title AS title,
+       n.text AS text,
+       n.source AS source,
+       n.visibility AS visibility,
+       n.verified AS verified,
+       n.managed_publication AS managed,
+       c.embedding AS embedding,
+       score AS score
+ORDER BY score DESC
+LIMIT $top_k
+"""
+
 _NEIGHBOR_CYPHER = """
 MATCH (n:Note {id: $note_id})-[r]-(m:Note)
 WHERE type(r) <> 'HAS_CHUNK'
@@ -33,6 +57,7 @@ WHERE type(r) <> 'HAS_CHUNK'
   AND coalesce(r.status, 'source_reviewed') = 'source_reviewed'
   AND m.visibility = 'public'
   AND m.verified = true
+__OPERATIONAL__
 RETURN type(r) AS rel_type,
        startNode(r).id AS source_id,
        endNode(r).id AS target_id,
@@ -53,18 +78,32 @@ LIMIT 1
 
 
 class Neo4jRetrievalStore:
-    def __init__(self, session) -> None:
+    def __init__(self, session, *, operational: bool = False) -> None:
         self._session = session
         self._allowed = sorted(ALLOWED_RELATION_TYPES)
+        self.operational = operational
+        # Only operational queries declare this parameter.
+        self._blocked = {"blocked_ids": sorted(OPERATIONAL_BLOCKED_NOTE_IDS)} if operational else {}
+        # A legacy edge is not used until publishing both endpoints takes it over.
+        neighbor_filter = (
+            " AND r.managed_publication = true" + operational_cypher_filter("m") if operational else ""
+        )
+        self._vector_cypher = (
+            _OPERATIONAL_VECTOR_CYPHER.replace("__OPERATIONAL__", operational_cypher_filter("n"))
+            if operational
+            else _VECTOR_CYPHER
+        )
+        self._neighbor_cypher = _NEIGHBOR_CYPHER.replace("__OPERATIONAL__", neighbor_filter)
 
     def vector_search(
         self, query_embedding: np.ndarray, top_k: int
     ) -> list[tuple[StoredNote, float]]:
+        scope = self._blocked if self.operational else {"index_name": VECTOR_INDEX_NAME}
         rows = self._session.run(
-            _VECTOR_CYPHER,
-            index_name=VECTOR_INDEX_NAME,
+            self._vector_cypher,
             top_k=top_k,
             embedding=query_embedding.tolist(),
+            **scope,
         )
         hits: list[tuple[StoredNote, float]] = []
         for row in rows:
@@ -76,6 +115,7 @@ class Neo4jRetrievalStore:
                 source=list(row["source"] or []),
                 visibility=row["visibility"] or "public",
                 verified=bool(row["verified"]),
+                managed_publication=not self.operational or row["managed"] is True,
                 chunk_id=row["chunk_id"],
                 embedding=np.asarray(embedding, dtype=np.float64) if embedding is not None else None,
             )
@@ -84,9 +124,10 @@ class Neo4jRetrievalStore:
 
     def neighbors(self, note_id: str, limit: int) -> list[tuple[StoredEdge, str]]:
         rows = self._session.run(
-            _NEIGHBOR_CYPHER,
+            self._neighbor_cypher,
             note_id=note_id,
             allowed_types=self._allowed,
+            **self._blocked,
         )
         found: list[tuple[StoredEdge, str]] = []
         for row in rows:
@@ -101,16 +142,20 @@ class Neo4jRetrievalStore:
         return found
 
     def get_note(self, note_id: str) -> StoredNote | None:
+        note_filter = operational_cypher_filter("n") if self.operational else ""
         row = self._session.run(
-            """
-            MATCH (n:Note {id: $note_id})
+            "MATCH (n:Note {id: $note_id}) WHERE true "
+            + note_filter
+            + """
             OPTIONAL MATCH (n)-[:HAS_CHUNK]->(c:Chunk)
             RETURN n.title AS title, n.text AS text, n.source AS source,
                    n.visibility AS visibility, n.verified AS verified,
+                   coalesce(n.managed_publication, false) AS managed,
                    c.id AS chunk_id, c.embedding AS embedding
             LIMIT 1
             """,
             note_id=note_id,
+            **self._blocked,
         ).single()
         if row is None or (row["title"] is None and row["text"] is None):
             return None
@@ -123,6 +168,7 @@ class Neo4jRetrievalStore:
             source=list(row["source"] or []),
             visibility=row["visibility"] or "private",
             verified=bool(row["verified"]),
+            managed_publication=not self.operational or row["managed"] is True,
             chunk_id=row["chunk_id"],
             embedding=vector,
         )

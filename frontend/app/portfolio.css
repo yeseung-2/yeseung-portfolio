@@ -1,0 +1,100 @@
+.portfolio {
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.portfolio ::selection {
+  background: #007aff;
+  color: #ffffff;
+}
+
+/* Type scale. Display sizes are for Latin headlines and project titles. */
+.type-hero,
+.type-display,
+.type-title {
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+
+.type-hero {
+  font-size: clamp(3.3rem, 12.4vw, 12rem);
+  letter-spacing: -0.065em;
+  line-height: 0.92;
+  text-wrap: nowrap;
+}
+
+.type-display {
+  font-size: clamp(2.75rem, 7.6vw, 7rem);
+  line-height: 0.98;
+}
+
+.type-title {
+  font-size: clamp(1.9rem, 4vw, 3.5rem);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.type-lead {
+  font-size: clamp(1.2rem, 1.9vw, 1.65rem);
+  letter-spacing: -0.015em;
+  line-height: 1.55;
+}
+
+/* Sections rise as they enter. Browsers without scroll timelines show them at rest. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+
+    .draw {
+      transform-origin: left;
+      animation: draw linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 40%;
+    }
+  }
+
+  .hero-line {
+    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .hero-line + .hero-line {
+    animation-delay: 0.12s;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem);
+  }
+}
+
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portfolio *,
+  .portfolio *::before,
+  .portfolio *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .portfolio .screen-only {
+    display: none !important;
+  }
+}

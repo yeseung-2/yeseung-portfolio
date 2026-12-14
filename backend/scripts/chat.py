@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Local HybridRAG chat (user-run). Does not print API keys."""
+"""Local HybridRAG chat (user-run). Does not print API keys.
+
+Uses the operational policy: only published, managed notes reach the LLM.
+``compare_rag.py`` and ``compare_retrieval.py`` remain the evaluation path.
+"""
 
 from __future__ import annotations
 
@@ -19,6 +23,7 @@ from app.ingestion.publication_policy import load_publication_policy
 from app.llm.factory import create_llm_provider
 from app.rag.service import answer_with_retrieval
 from app.retrieval.neo4j_store import Neo4jRetrievalStore
+from app.retrieval.operational import operational_retrieval_policy
 
 
 def main() -> int:
@@ -36,7 +41,7 @@ def main() -> int:
     manager.connect()
     try:
         provider = create_llm_provider(settings)
-        policy = load_publication_policy(None)
+        policy = operational_retrieval_policy(load_publication_policy(None))
 
         def embed_query(text: str):
             return encode_texts([text])[0]
@@ -44,7 +49,7 @@ def main() -> int:
         with manager.session() as session:
             payload = answer_with_retrieval(
                 question=args.question,
-                store=Neo4jRetrievalStore(session),
+                store=Neo4jRetrievalStore(session, operational=True),
                 embed_query=embed_query,
                 provider=provider,
                 model_id=settings.llm_model,

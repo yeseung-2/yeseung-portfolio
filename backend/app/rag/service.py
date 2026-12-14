@@ -13,6 +13,7 @@ from app.rag.validate import validate_model_output
 from app.retrieval.config import RetrievalConfig
 from app.retrieval.guard import REFUSAL_ANSWER, screen_question
 from app.retrieval.models import RetrievalResult
+from app.retrieval.operational import recheck_evidence
 from app.retrieval.pipeline import retrieve
 from app.retrieval.store import RetrievalStore
 
@@ -73,6 +74,8 @@ def answer_with_retrieval(
         retrieved: RetrievalResult = retrieve(
             store, vector, cfg, policy, mode=mode  # type: ignore[arg-type]
         )
+        if policy.get("operational_managed_only"):
+            retrieved.evidence = recheck_evidence(store, retrieved.evidence, policy)
     except Exception as exc:
         logger.warning("retrieval failed: %s", type(exc).__name__)
         raise RetrievalServiceError(type(exc).__name__) from exc
@@ -106,7 +109,7 @@ def answer_with_retrieval(
         request_id=request_id,
         status=checked["status"],
         answer=checked["answer"],
-        citations=checked["citations"],
+        citations=list(checked["citations"]),
     )
     if include_trace:
         body["retrieval_trace"] = retrieved.trace.model_dump()

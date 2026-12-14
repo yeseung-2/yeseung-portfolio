@@ -77,8 +77,10 @@ rm -rf backend/.venv frontend/node_modules frontend/.next .cache backend/.pytest
 ```bash
 source scripts/activate-project-env.zsh
 cd backend
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+python scripts/run_local_admin.py
 ```
+
+`run_local_admin.py`는 `backend/.env`를 프로세스 환경으로 읽고 127.0.0.1:8000에만 연다. `uvicorn app.main:app`을 직접 실행하면 `KNOWLEDGE_*`와 `ADMIN_*` 설정이 적용되지 않아 관리자 로그인과 공개 API가 503을 반환한다. 종료는 Ctrl-C, 코드 변경 후에는 다시 실행한다.
 
 Health: [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
 

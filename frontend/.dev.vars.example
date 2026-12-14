@@ -1,0 +1,3 @@
+# Local Workers preview only. Copy to .dev.vars. Same value as the backend.
+EDGE_PROXY_SECRET=
+# PORTFOLIO_CONTENT_API_URL=http://127.0.0.1:8000

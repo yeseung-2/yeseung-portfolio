@@ -23,7 +23,13 @@ class OpenAIProvider(BaseLLMProvider):
     def __init__(self, settings: Settings) -> None:
         if not settings.openai_api_key:
             raise UnsupportedConfigurationError("OPENAI_API_KEY is not set")
-        self._client = openai.OpenAI(api_key=settings.openai_api_key)
+        # A bounded request does not retry, so the bound covers the whole call.
+        limits = (
+            {"timeout": settings.llm_timeout_seconds, "max_retries": 0}
+            if settings.llm_timeout_seconds
+            else {}
+        )
+        self._client = openai.OpenAI(api_key=settings.openai_api_key, **limits)
 
     @property
     def provider_id(self) -> str:

@@ -16,6 +16,7 @@ class StoredNote:
     source: list[str] = field(default_factory=list)
     visibility: str = "public"
     verified: bool = True
+    managed_publication: bool = True
     chunk_id: str | None = None
     embedding: np.ndarray | None = None
 

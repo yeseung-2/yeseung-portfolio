@@ -33,7 +33,14 @@ class GeminiProvider(BaseLLMProvider):
         if not settings.gemini_api_key:
             raise UnsupportedConfigurationError("GEMINI_API_KEY is not set")
         self._settings = settings
-        self._client = genai.Client(api_key=settings.gemini_api_key)
+        self._client = genai.Client(
+            api_key=settings.gemini_api_key,
+            http_options=(
+                types.HttpOptions(timeout=int(settings.llm_timeout_seconds * 1000))
+                if settings.llm_timeout_seconds
+                else None
+            ),
+        )
 
     @property
     def provider_id(self) -> str:

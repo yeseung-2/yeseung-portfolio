@@ -21,7 +21,7 @@ from app.retrieval.textutil import estimate_tokens, public_source_labels
 Mode = Literal["vector_only", "hybrid"]
 
 
-def _eligible(note: StoredNote, policy: dict) -> bool:
+def is_eligible(note: StoredNote, policy: dict) -> bool:
     if note.visibility != policy.get("required_visibility", "public"):
         return False
     if policy.get("require_verified", True) and not note.verified:
@@ -30,6 +30,9 @@ def _eligible(note: StoredNote, policy: dict) -> bool:
     blocked = policy.get("blocked_note_ids") or frozenset()
     if note.note_id in excluded or note.note_id in blocked:
         return False
+    if policy.get("operational_managed_only"):
+        if not note.managed_publication:
+            return False
     return True
 
 
@@ -76,7 +79,7 @@ def retrieve(
     candidates: dict[str, _Candidate] = {}
 
     for note, index_score in hits:
-        if not _eligible(note, policy):
+        if not is_eligible(note, policy):
             continue
         note = _with_embedding(store, note)
         cosine = _query_cosine(query_embedding, note)
@@ -131,6 +134,9 @@ def retrieve(
     evidence: list[EvidenceItem] = []
     used_tokens = 0
     for cand in limited:
+        if not is_eligible(cand.note, policy):
+            dropped.append(cand.note.note_id)
+            continue
         body = f"{cand.note.title}\n{cand.note.text}".strip()
         tokens = token_counter(body)
         if evidence and used_tokens + tokens > config.context_token_budget:
@@ -240,7 +246,7 @@ def _expand(
                 )
                 continue
             neighbor = store.get_note(neighbor_id)
-            if neighbor is None or not _eligible(neighbor, policy):
+            if neighbor is None or not is_eligible(neighbor, policy):
                 records.append(
                     _record(neighbor_id, seed.note.note_id, edge.rel_type, direction, weight, None, "ineligible")
                 )

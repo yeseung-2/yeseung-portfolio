@@ -45,6 +45,8 @@ class Neo4jManager:
                 self._settings.neo4j_uri,
                 auth=(self._settings.neo4j_username, self._settings.neo4j_password),
                 connection_acquisition_timeout=self._settings.neo4j_connection_timeout_seconds,
+                # Aura closes idle connections. Check one before reusing it.
+                liveness_check_timeout=30,
             )
             self._driver.verify_connectivity()
         except AuthError as exc:
@@ -61,6 +63,12 @@ class Neo4jManager:
         if self._driver is not None:
             self._driver.close()
             self._driver = None
+
+    def open_session(self) -> Any:
+        """Return a driver session. The caller closes it."""
+        if self._driver is None:
+            raise Neo4jConnectionError("Neo4j driver is not connected")
+        return self._driver.session()
 
     @contextmanager
     def session(self) -> Generator[Any, None, None]:

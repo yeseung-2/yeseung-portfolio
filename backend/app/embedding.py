@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from functools import lru_cache
 from pathlib import Path
 from typing import Sequence
@@ -12,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 MODEL_ID = "BAAI/bge-m3"
 EMBEDDING_DIM = 1024
+_model_lock = threading.Lock()
 
 
 def _project_cache_root() -> Path:
@@ -51,17 +53,40 @@ def _select_device() -> str:
         return "cpu"
 
 
-@lru_cache(maxsize=1)
+def local_bge_snapshot() -> Path | None:
+    """Return the snapshot directory named by the local ref, if weights are cached."""
+    root = _project_cache_root() / "sentence-transformers" / "models--BAAI--bge-m3"
+    ref = root / "refs" / "main"
+    if not ref.is_file():
+        return None
+    commit = ref.read_text(encoding="utf-8").strip()
+    snapshot = root / "snapshots" / commit
+    if (snapshot / "model.safetensors").is_file() or (snapshot / "pytorch_model.bin").is_file():
+        return snapshot
+    return None
+
+
 def get_embedding_model():
+    """``lru_cache`` alone lets two first calls load the weights twice."""
+    with _model_lock:
+        return _load_embedding_model()
+
+
+@lru_cache(maxsize=1)
+def _load_embedding_model():
     ensure_hf_cache_env()
     from sentence_transformers import SentenceTransformer
 
     device = _select_device()
-    # Prefer safetensors when present in cache; does not change encode() semantics.
+    snapshot = local_bge_snapshot()
+    model_path = str(snapshot) if snapshot is not None else MODEL_ID
+    model_kwargs: dict[str, object] = {"local_files_only": True}
+    if snapshot is not None and (snapshot / "model.safetensors").is_file():
+        model_kwargs["use_safetensors"] = True
     model = SentenceTransformer(
-        MODEL_ID,
+        model_path,
         device=device,
-        model_kwargs={"use_safetensors": True},
+        model_kwargs=model_kwargs,
     )
     return model
 

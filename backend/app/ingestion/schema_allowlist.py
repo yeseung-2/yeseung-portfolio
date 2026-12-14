@@ -51,6 +51,22 @@ ALLOWED_RELATION_TYPES: frozenset[str] = frozenset(
 
 SYSTEM_RELATION_TYPES: frozenset[str] = frozenset({"HAS_CHUNK"})
 
+# Explicit vault relations that stay on the management graph.
+# They are not added to the RAG retrieval allowlist and are not rewritten
+# into an allowed type.
+MANAGEMENT_ONLY_RELATION_TYPES: frozenset[str] = frozenset(
+    {
+        "CONTACT_OF",
+        "CONTRIBUTION_TO",
+        "HAS_REVIEW_SCOPE",
+        "SUMMARIZES",
+    }
+)
+
+MANAGEMENT_RELATION_TYPES: frozenset[str] = (
+    ALLOWED_RELATION_TYPES | MANAGEMENT_ONLY_RELATION_TYPES
+)
+
 INGESTION_RELATION_ALLOWLIST: frozenset[str] = (
     ALLOWED_RELATION_TYPES | SYSTEM_RELATION_TYPES
 )

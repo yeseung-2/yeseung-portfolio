@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yeseung-portfolio",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "yeseung-portfolio" }],
+  "vars": {
+    // Replace OWNER-SPACE with the address of the Hugging Face Space.
+    "PORTFOLIO_CONTENT_API_URL": "https://OWNER-SPACE.hf.space",
+    "PORTFOLIO_CONTENT_SOURCE": "api"
+  },
+  "secrets": { "required": ["EDGE_PROXY_SECRET"] }
+}

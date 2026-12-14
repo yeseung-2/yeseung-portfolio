@@ -1,0 +1,72 @@
+@reference "../globals.css";
+
+/* The studio is a work tool: smaller type, tighter spacing, quiet surfaces. */
+.studio {
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.studio .field {
+  @apply rounded-md bg-surface px-3 py-2 text-base text-ink md:text-sm;
+  border: 1px solid transparent;
+}
+
+.studio .field:hover:not(:disabled) {
+  border-color: var(--line);
+}
+
+.studio .field:focus-visible {
+  outline-offset: 0;
+}
+
+.studio .field:disabled {
+  color: var(--muted);
+}
+
+.studio .btn {
+  @apply inline-flex min-h-9 items-center justify-center rounded-md px-3.5 text-sm font-medium whitespace-nowrap;
+  border: 1px solid var(--line);
+}
+
+.studio .btn:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.studio .btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.studio .btn-primary {
+  background: var(--action);
+  border-color: var(--action);
+  color: #ffffff;
+}
+
+.studio .btn-accent {
+  border-color: var(--link);
+  color: var(--link);
+}
+
+.studio .btn-danger {
+  color: var(--danger);
+}
+
+.studio .tab {
+  @apply min-h-9 rounded-md px-3 text-sm text-muted;
+}
+
+.studio .tab:hover {
+  color: var(--ink);
+}
+
+.studio .tab[aria-pressed="true"],
+.studio .tab[aria-current="page"] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+}

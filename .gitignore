@@ -9,6 +9,7 @@
 
 # Build / cache
 .cache/
+.cache/knowledge-migration/
 dist/
 out/
 coverage/
@@ -68,3 +69,10 @@ backend/tests/fixtures/chunking_eval_questions.json
 
 # macOS
 .DS_Store
+
+# Cloudflare
+.open-next/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
