@@ -13,7 +13,7 @@ from app.rag.service import (
     RetrievalServiceError,
     answer_with_retrieval,
 )
-from app.rag.validate import validate_model_output
+from app.rag.validate import strip_inline_citation_markers, validate_model_output
 from app.retrieval.config import RetrievalConfig
 from app.retrieval.models import EvidenceItem
 from app.retrieval.neo4j_store import _NEIGHBOR_CYPHER, _VECTOR_CYPHER
@@ -166,6 +166,14 @@ def test_public_source_strips_absolute_path():
     match = next(item for item in result.evidence if item.note_id == "PATH")
     assert "/Users/" not in " ".join(match.source)
     assert "공개 이력" in match.source
+
+
+def test_strip_inline_citation_markers_removes_empty_parens():
+    raw = "수상 3건입니다. ([A])\n\n- 항목 (팀 성과)\n- 다른 항목 [A]"
+    cleaned = strip_inline_citation_markers(raw, ["A"])
+    assert "()" not in cleaned
+    assert "[A]" not in cleaned
+    assert "(팀 성과)" in cleaned
 
 
 def test_citation_validation_rejects_unknown_ids():

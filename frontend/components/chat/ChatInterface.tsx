@@ -8,6 +8,7 @@ import { CHAT_STATUS_LABELS, SUGGESTED_QUESTIONS } from "@/lib/chat/types";
 import { categoryLabel } from "@/lib/content/categories";
 import { useChat, type ChatMessage } from "@/components/chat/ChatProvider";
 import { InquiryForm } from "@/components/inquiry/InquiryForm";
+import { stripInlineCitationMarkers } from "@/lib/chat/strip-inline-citations";
 import { SafeMarkdown } from "@/components/content/SafeMarkdown";
 import { Button } from "@/components/ui/Button";
 
@@ -17,13 +18,6 @@ const ERROR_COPY = {
   limited: "질문이 많습니다. 잠시 뒤 다시 시도해 주세요.",
   invalid: "응답 형식을 확인하지 못했습니다.",
 } as const;
-
-/** The sources are listed under the answer, so their ids are not repeated in the text. */
-function withoutCitedIds(text: string, ids: string[]): string {
-  return text.replace(/\s*\[([^\[\]]+)\](?!\()/g, (match, inner: string) =>
-    inner.split(",").every((part) => ids.includes(part.trim())) ? "" : match,
-  );
-}
 
 function MessageView({
   message,
@@ -68,7 +62,10 @@ function MessageView({
         AI {CHAT_STATUS_LABELS[response.status]}
         {mode === "mock" ? " · 개발용 모의 응답" : ""}
       </h3>
-      <SafeMarkdown source={withoutCitedIds(response.answer, response.citations)} className="mt-3 leading-relaxed" />
+      <SafeMarkdown
+        source={stripInlineCitationMarkers(response.answer, response.citations)}
+        className="mt-3 leading-relaxed"
+      />
       <div className="mt-5 text-sm">
         <h4 className="font-semibold">출처</h4>
         <Citations ids={response.citations} mode={mode} requestId={response.request_id} />
