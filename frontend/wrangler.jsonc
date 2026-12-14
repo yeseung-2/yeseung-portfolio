@@ -8,7 +8,7 @@
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "yeseung-portfolio" }],
   "vars": {
     // Public address of the Railway service. This is the only place to change it.
-    "PORTFOLIO_CONTENT_API_URL": "https://REPLACE-ME.up.railway.app",
+    "PORTFOLIO_CONTENT_API_URL": "https://yeseung-portfolio-production.up.railway.app",
     "PORTFOLIO_CONTENT_SOURCE": "api"
   },
   "secrets": { "required": ["EDGE_PROXY_SECRET"] }
