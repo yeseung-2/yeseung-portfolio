@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Yeseung Koo",
-  description: "Think deeper. Make it happen.",
+  description: "Think deeper. Ask why.",
 };
 
 export const viewport: Viewport = {

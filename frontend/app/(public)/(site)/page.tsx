@@ -13,7 +13,7 @@ import { buildTimeline } from "@/lib/content/timeline";
 
 export const metadata: Metadata = {
   title: { absolute: "Yeseung Koo · Thinking Partner" },
-  description: "Think deeper. Make it happen. Strategy, data, and technology.",
+  description: "Think deeper. Ask why. Strategy, data, and technology.",
 };
 
 const loading = <div className="min-h-[60vh]" aria-hidden="true" />;

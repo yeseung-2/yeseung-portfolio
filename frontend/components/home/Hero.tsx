@@ -10,7 +10,7 @@ export function Hero() {
       <h1 lang="en" className="type-hero">
         <span className="hero-line block">Think deeper.</span>
         <span className="hero-line block md:text-right">
-          Make it happen<span className="text-accent">.</span>
+          Ask why<span className="text-accent">.</span>
         </span>
       </h1>
       <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-end">

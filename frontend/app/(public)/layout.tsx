@@ -6,7 +6,7 @@ export const metadata: Metadata = {
     default: "Yeseung Koo",
     template: "%s · Yeseung Koo",
   },
-  description: "Think deeper. Make it happen.",
+  description: "Think deeper. Ask why.",
 };
 
 // The chat lives here, so a conversation survives moving between the site and Explore.
