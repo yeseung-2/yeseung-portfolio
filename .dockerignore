@@ -1,0 +1,8 @@
+# Allowlist: only these files enter the image build.
+*
+!backend/app/**
+!backend/config/ingestion_policy.json
+!backend/requirements-lock.txt
+!deploy/railway/**
+**/__pycache__
+**/.DS_Store

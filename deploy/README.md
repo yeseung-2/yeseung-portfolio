@@ -1,34 +1,45 @@
 # 배포
 
-Frontend는 Cloudflare Workers, Backend는 Hugging Face Docker Space(CPU Basic)다.
+Frontend는 Cloudflare Workers, Backend는 Railway(Docker)다. 빌드 설정은 루트의
+`railway.json`, 이미지에 들어가는 파일은 `.dockerignore` 허용 목록이 정한다.
 
-**미해결 차단 사유:** Space의 외부 연결은 80, 443, 8080 포트만 열린다. AuraDB의
-Bolt는 7687만 응답하므로 지금 코드로는 Space에서 DB에 연결되지 않는다.
-
-## Hugging Face Secrets
+## Railway Variables
 
 | 이름 | 필수 | 값 |
 |---|---|---|
 | `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD` | 예 | AuraDB 접속 정보 |
 | `GEMINI_API_KEY` | 예 | Gemini 키 |
+| `LLM_PROVIDER`, `LLM_MODEL` | 예 | `gemini`, `gemini-3.5-flash-lite` |
 | `ADMIN_PASSWORD_HASH` | 예 | `backend/scripts/set_admin_password.py` 결과 |
 | `ADMIN_SESSION_SECRET` | 예 | 32자 이상 임의 문자열 |
 | `EDGE_PROXY_SECRET` | 예 | 32자 이상. Worker Secret과 같은 값 |
 | `PUBLICATION_POLICY_JSON` | 예 | `data/publication_policy.json` 전체 내용 |
 | `ADMIN_USERNAME` | 아니요 | 기본값 `admin` |
 
-Space Variables(비밀 아님): `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-3.5-flash-lite`.
-나머지 운영 값은 `huggingface/Dockerfile`에 있다. 정책 파일은 개인 항목 이름을
-담고 있어 공개 저장소 대신 Secret으로 넣는다.
+`PORT`는 Railway가 넣는다. 나머지 운영 값은 `railway/Dockerfile`에 있다.
 
-## 명령
+## 1. Bolt 7687 확인
+
+`NEO4J_*` 세 값만 넣은 임시 서비스 `bolt-check`에 작은 이미지를 올린다.
+로그가 `Neo4j Bolt check OK`면 통과다. 확인 뒤 서비스를 지운다.
 
 ```bash
-deploy/huggingface/build.sh   # 추적 중인 실행 파일만 dist/space로 복사
-backend/.venv/bin/hf upload OWNER/SPACE dist/space . --repo-type space
+railway up deploy/railway --path-as-root --service bolt-check
 ```
 
-`frontend/wrangler.jsonc`의 `PORTFOLIO_CONTENT_API_URL`을 Space 주소로 바꾼 뒤:
+이 서비스에는 `RAILWAY_DOCKERFILE_PATH=probe/Dockerfile`도 필요하다.
+
+## 2. 자원과 비용
+
+- Hobby 이상. 이미지에 2.3 GB 가중치가 있어 Free/Trial의 이미지 4 GB, RAM 1 GB 한도를 넘는다.
+- 서비스 한도: RAM 4 GB, 2 vCPU. Replica 1. 볼륨 없음(모델은 이미지에 포함).
+- RAM은 GB당 월 $10이라 3 GB를 계속 켜 두면 월 약 $30이다. `sleepApplication`은 유휴 시
+  서비스를 재운다. 깨우는 첫 요청은 502가 될 수 있다. 심사 기간에는 `false`로 바꾼다.
+- Workspace Usage에서 hard limit을 정한다. 한도에 닿으면 서비스가 꺼진다.
+
+## 3. Cloudflare
+
+`frontend/wrangler.jsonc`의 `PORTFOLIO_CONTENT_API_URL`만 Railway 주소로 바꾼 뒤:
 
 ```bash
 cd frontend

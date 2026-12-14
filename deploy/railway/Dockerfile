@@ -1,3 +1,4 @@
+# Build context: repository root (see railway.json and .dockerignore).
 FROM python:3.12-slim
 
 RUN useradd --create-home --uid 1000 user
@@ -11,15 +12,19 @@ ENV PATH=/home/user/.local/bin:$PATH \
     PIP_NO_CACHE_DIR=1 \
     TOKENIZERS_PARALLELISM=false
 
-COPY --chown=user requirements.txt ./
-RUN pip install --user --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+# Runtime packages only, with the CPU build of torch.
+COPY --chown=user backend/requirements-lock.txt ./
+RUN grep -vE '^(pytest|iniconfig|pluggy)==' requirements-lock.txt \
+      | sed 's/^torch==\(.*\)$/torch==\1+cpu/' > requirements.txt \
+ && pip install --user --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
 
 # Weights are part of the image, so a cold start does not download them.
-COPY --chown=user fetch_model.py ./
+COPY --chown=user deploy/railway/fetch_model.py ./
 RUN python fetch_model.py
 
-COPY --chown=user backend ./backend
-COPY --chown=user start.sh ./
+COPY --chown=user backend/app ./backend/app
+COPY --chown=user backend/config/ingestion_policy.json ./backend/config/
+COPY --chown=user deploy/railway/start.sh deploy/railway/check_neo4j.py ./
 
 ENV HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1 \
@@ -32,5 +37,4 @@ ENV HF_HUB_OFFLINE=1 \
     ADMIN_COOKIE_SECURE=true \
     ADMIN_COOKIE_SAMESITE=lax
 
-EXPOSE 7860
 CMD ["sh", "start.sh"]
