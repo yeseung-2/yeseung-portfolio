@@ -12,11 +12,7 @@ from app.admin.sessions import hash_password, reset_auth_state
 from app.inquiries import CREATE_INQUIRY, COUNT_INQUIRIES, GET_INQUIRY, LIST_INQUIRIES, UPDATE_INQUIRY
 from app.knowledge.neo4j_persistent import bind_source_driver
 from app.main import app
-
-
-class _Result(list):
-    def data(self):
-        return list(self)
+from neo4j_fakes import FakeResult
 
 
 class _Tx:
@@ -36,31 +32,31 @@ class _Tx:
         nodes = self.nodes
         if query == CREATE_INQUIRY:
             nodes[params["properties"]["id"]] = dict(params["properties"])
-            return _Result([{"id": params["properties"]["id"]}])
+            return FakeResult([{"id": params["properties"]["id"]}])
         if query == GET_INQUIRY:
-            return _Result([dict(nodes[params["id"]])] if params["id"] in nodes else [])
+            return FakeResult([dict(nodes[params["id"]])] if params["id"] in nodes else [])
         if query == LIST_INQUIRIES:
             rows = [n for n in nodes.values() if params["status"] in (None, n["status"])]
             names = inquiries._FIELDS
-            return _Result([{k: n[k] for k in names} for n in rows][params["skip"]:][: params["limit"]])
+            return FakeResult([{k: n[k] for k in names} for n in rows][params["skip"]:][: params["limit"]])
         if query == COUNT_INQUIRIES:
             found = [n["status"] for n in nodes.values()]
-            return _Result([{"status": s, "total": found.count(s)} for s in set(found)])
+            return FakeResult([{"status": s, "total": found.count(s)} for s in set(found)])
         if query == inquiries.DELETE_INQUIRY:
-            return _Result([{"id": params["id"]}] if nodes.pop(params["id"], None) else [])
+            return FakeResult([{"id": params["id"]}] if nodes.pop(params["id"], None) else [])
         if query in (inquiries.COUNT_EXPIRED, inquiries.DELETE_EXPIRED):
             old = [key for key, node in nodes.items() if node["created_at"] < params["cutoff"]]
             if query == inquiries.DELETE_EXPIRED:
                 for key in old:
                     del nodes[key]
-            return _Result([{"total": len(old)}])
+            return FakeResult([{"total": len(old)}])
         assert query == UPDATE_INQUIRY
         node = nodes[params["id"]]
         if node["version"] != params["version"]:
-            return _Result()
+            return FakeResult()
         node.update({k: params[k] for k in ("status", "answer", "answered_at", "updated_at")})
         node["version"] += 1
-        return _Result([{k: node[k] for k in inquiries._FIELDS}])
+        return FakeResult([{k: node[k] for k in inquiries._FIELDS}])
 
 
 class _Manager:

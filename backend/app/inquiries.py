@@ -15,12 +15,13 @@ import secrets
 import threading
 import time
 from collections import deque
-from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 from neo4j.exceptions import ConstraintError, DriverError, Neo4jError, TransientError
 
 from app.knowledge import neo4j_persistent
+from app.timeutil import utc_cutoff_iso as _cutoff
+from app.timeutil import utc_now_iso as _now
 
 STATUSES = ("open", "in_progress", "answered", "closed")
 VISIBLE_STATUSES = frozenset({"answered", "closed"})
@@ -98,14 +99,6 @@ class InquiryError(Exception):
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
-def _cutoff(days: int) -> str:
-    return (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
 
 
 class InquiryStore:

@@ -2,16 +2,10 @@
 
 from __future__ import annotations
 
+from neo4j_fakes import FakeResult
+
 from app import chat_log
 from app.ingestion.pii import mask_pii
-
-
-class _Result(list):
-    def data(self):
-        return list(self)
-
-    def consume(self):
-        return None
 
 
 class _Session:
@@ -29,16 +23,16 @@ class _Session:
             raise RuntimeError("down")
         if query == chat_log.CREATE_CHAT_QUERY:
             self.store.append(dict(params["properties"]))
-            return _Result()
+            return FakeResult()
         if query == chat_log.DELETE_EXPIRED_CHAT_QUERIES:
             self.store[:] = [n for n in self.store if n["created_at"] >= params["cutoff"]]
-            return _Result()
+            return FakeResult()
         if query == chat_log.LIST_CHAT_QUERIES:
             rows = [n for n in self.store if params["status"] in (None, n["status"])]
-            return _Result(rows[params["skip"]:][: params["limit"]])
+            return FakeResult(rows[params["skip"]:][: params["limit"]])
         assert query == chat_log.COUNT_CHAT_QUERIES
         found = [n["status"] for n in self.store]
-        return _Result([{"status": s, "total": found.count(s)} for s in set(found)])
+        return FakeResult([{"status": s, "total": found.count(s)} for s in set(found)])
 
 
 class _Manager:

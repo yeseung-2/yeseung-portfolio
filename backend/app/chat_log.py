@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import logging
 import secrets
-from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from app.ingestion.pii import mask_pii
+from app.timeutil import utc_cutoff_iso, utc_now_iso
 
 logger = logging.getLogger(__name__)
 
@@ -48,10 +48,6 @@ RETURN count(*) AS total
 """
 
 
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
 def record_chat_query(
     manager: Any,
     *,
@@ -68,7 +64,7 @@ def record_chat_query(
         "status": status,
         "citations": list(citations or []),
         "request_id": request_id,
-        "created_at": _now().isoformat(timespec="seconds"),
+        "created_at": utc_now_iso(),
     }
     try:
         with manager.session() as session:
@@ -78,7 +74,7 @@ def record_chat_query(
 
 
 def list_chat_queries(manager: Any, *, status: str | None, skip: int, retention_days: int) -> dict[str, Any]:
-    cutoff = (_now() - timedelta(days=retention_days)).isoformat(timespec="seconds")
+    cutoff = utc_cutoff_iso(retention_days)
     with manager.session() as session:
         session.run(DELETE_EXPIRED_CHAT_QUERIES, {"cutoff": cutoff}).consume()
         rows = session.run(LIST_CHAT_QUERIES, {"status": status, "skip": skip, "limit": PAGE_SIZE}).data()

@@ -6,78 +6,12 @@ import { useEffect, useState } from "react";
 import { useAdmin } from "@/components/studio/AdminFrame";
 import { DocumentHistory } from "@/components/studio/DocumentHistory";
 import { RetrievalLink } from "@/components/studio/RetrievalLink";
+import { DocumentSettings } from "@/components/studio/knowledge/DocumentSettings";
+import { RelationEditor } from "@/components/studio/knowledge/RelationEditor";
 import { SafeMarkdown } from "@/components/content/SafeMarkdown";
 import { StatusMark } from "@/components/studio/StatusMark";
 import { adminRequest } from "@/lib/studio/api";
-
-type Relation = {
-  relation_key: string;
-  other_id: string;
-  relation_type: string;
-  direction: string;
-  status: string;
-  basis: string;
-};
-
-type DocumentForm = {
-  id: string;
-  type: string;
-  title: string;
-  body: string;
-  sourceText: string;
-  verification_scope: string;
-  categoriesText: string;
-  review_status: string;
-  visibility: string;
-  verified: boolean;
-  approval: string;
-  retrieval_policy: string;
-  third_party: string;
-  disposition: string;
-  published_revision: number | null;
-  storage_version: number | null;
-  relations: Relation[];
-};
-
-const EMPTY: DocumentForm = {
-  id: "",
-  type: "projects",
-  title: "",
-  body: "",
-  sourceText: "",
-  verification_scope: "",
-  categoriesText: "",
-  review_status: "draft",
-  visibility: "public",
-  verified: false,
-  approval: "",
-  retrieval_policy: "rag",
-  third_party: "",
-  disposition: "",
-  published_revision: null,
-  storage_version: null,
-  relations: [],
-};
-
-function payload(form: DocumentForm, creating: boolean) {
-  return {
-    id: creating ? form.id || null : form.id,
-    type: form.type,
-    title: form.title,
-    body: form.body,
-    source: form.sourceText.split("\n").map((item) => item.trim()).filter(Boolean),
-    verification_scope: form.verification_scope || null,
-    publication_categories: form.categoriesText.split(",").map((item) => item.trim()).filter(Boolean),
-    review_status: form.review_status || null,
-    visibility: form.visibility || null,
-    verified: form.verified,
-    approval: form.approval || null,
-    retrieval_policy: form.retrieval_policy || null,
-    third_party: form.third_party || null,
-    disposition: form.disposition || null,
-    storage_version: creating ? null : form.storage_version,
-  };
-}
+import { EMPTY, payload, type Relation, type DocumentForm } from "@/lib/studio/knowledge-form";
 
 export function KnowledgeEditor({ documentId }: { documentId: string }) {
   const creating = documentId === "new";
@@ -88,10 +22,6 @@ export function KnowledgeEditor({ documentId }: { documentId: string }) {
   const [relationTypes, setRelationTypes] = useState<string[]>(["RELATED_TO"]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [targetId, setTargetId] = useState("");
-  const [relationType, setRelationType] = useState("RELATED_TO");
-  const [direction, setDirection] = useState("outgoing");
-  const [basis, setBasis] = useState("");
   const [activity, setActivity] = useState(0);
   const [preview, setPreview] = useState(false);
 
@@ -110,7 +40,6 @@ export function KnowledgeEditor({ documentId }: { documentId: string }) {
       .then((meta) => {
         setTypes(meta.document_types);
         setRelationTypes(meta.relation_types);
-        setRelationType(meta.relation_types[0] ?? "RELATED_TO");
       })
       .catch(() => undefined);
   }, [csrf]);
@@ -216,30 +145,6 @@ export function KnowledgeEditor({ documentId }: { documentId: string }) {
     }
   }
 
-  async function addRelation() {
-    setError("");
-    await adminRequest(`/api/v1/admin/knowledge/${form.id}/relations`, csrf, {
-      method: "POST",
-      body: JSON.stringify({
-        target_id: targetId,
-        relation_type: relationType,
-        direction,
-        basis,
-        status: "source_reviewed",
-      }),
-    });
-    await refreshStored();
-    setBasis("");
-    setTargetId("");
-  }
-
-  async function removeRelation(relationKey: string) {
-    await adminRequest(`/api/v1/admin/knowledge/${form.id}/relations/${encodeURIComponent(relationKey)}`, csrf, {
-      method: "DELETE",
-    });
-    await refreshStored();
-  }
-
   return (
     <div>
       <div className="sticky top-[5.5rem] z-20 -mx-4 bg-paper px-4 pb-3 md:-mx-8 md:px-8 lg:top-0 lg:-mx-10 lg:-mt-8 lg:px-10 lg:pt-6">
@@ -313,106 +218,18 @@ export function KnowledgeEditor({ documentId }: { documentId: string }) {
             />
           )}
         </div>
-        <section aria-labelledby="document-settings" className="space-y-4">
-          <h2 id="document-settings" className="text-base font-semibold">
-            검수와 공개 설정
-          </h2>
-        <label className="block text-sm">
-          검수 처분
-          <select value={form.disposition} onChange={(event) => update("disposition", event.target.value)} className="field mt-1 w-full">
-            <option value="">없음</option>
-            <option value="approve">승인</option>
-            <option value="hold">보류</option>
-            <option value="exclude">제외</option>
-          </select>
-        </label>
-        <label className="block text-sm">
-          검수 상태
-          <select value={form.review_status} onChange={(event) => update("review_status", event.target.value)} className="field mt-1 w-full">
-            <option value="draft">draft</option>
-            <option value="review_pending">review_pending</option>
-            <option value="source_reviewed">source_reviewed</option>
-          </select>
-        </label>
-        <label className="block text-sm">
-          RAG 허용
-          <select value={form.retrieval_policy} onChange={(event) => update("retrieval_policy", event.target.value)} className="field mt-1 w-full">
-            <option value="rag">rag</option>
-            <option value="display_only">display_only</option>
-            <option value="excluded">excluded</option>
-          </select>
-        </label>
-        <label className="block text-sm">
-          공개 범주
-          <input value={form.categoriesText} onChange={(event) => update("categoriesText", event.target.value)} className="field mt-1 w-full" />
-        </label>
-        <label className="block text-sm">
-          검증 범위
-          <input value={form.verification_scope} onChange={(event) => update("verification_scope", event.target.value)} className="field mt-1 w-full" />
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={form.third_party === "anonymized"} onChange={(event) => update("third_party", event.target.checked ? "anonymized" : "")} />
-          제3자 익명화를 확인했습니다
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={form.verified} onChange={(event) => update("verified", event.target.checked)} />
-          검증됨
-        </label>
-        <label className="block text-sm">
-          승인 문자열
-          <input value={form.approval} onChange={(event) => update("approval", event.target.value)} className="field mt-1 w-full" />
-        </label>
-        <label className="block text-sm">
-          유형
-          <select value={form.type} onChange={(event) => update("type", event.target.value)} className="field mt-1 w-full">
-            {types.map((type) => (
-              <option key={type}>{type}</option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm">
-          문서 ID
-          <input value={form.id} onChange={(event) => update("id", event.target.value)} disabled={!creating} className="field mt-1 w-full" />
-        </label>
-        <label className="block text-sm">
-          출처
-          <textarea value={form.sourceText} onChange={(event) => update("sourceText", event.target.value)} rows={3} className="field mt-1 w-full" />
-        </label>
-        </section>
+        <DocumentSettings form={form} types={types} creating={creating} update={update} />
       </div>
       <div className="mt-12 grid max-w-5xl gap-10">
       {!creating ? (
-        <section className="border-t border-line pt-6">
-          <h2 className="text-base font-semibold">관계</h2>
-          <ul className="mt-3 space-y-2 text-sm">
-            {form.relations.map((relation) => (
-              <li key={relation.relation_key} className="flex flex-wrap items-center gap-2">
-                <span>
-                  {relation.direction} · {relation.relation_type} · {relation.other_id}
-                </span>
-                <button type="button" onClick={() => void removeRelation(relation.relation_key)} className="text-link">
-                  삭제
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-4">
-            <input value={targetId} onChange={(event) => setTargetId(event.target.value)} placeholder="대상 ID" aria-label="관계 대상" className="field" />
-            <select value={relationType} onChange={(event) => setRelationType(event.target.value)} aria-label="관계 유형" className="field">
-              {relationTypes.map((type) => (
-                <option key={type}>{type}</option>
-              ))}
-            </select>
-            <select value={direction} onChange={(event) => setDirection(event.target.value)} aria-label="관계 방향" className="field">
-              <option value="outgoing">나가는 관계</option>
-              <option value="incoming">들어오는 관계</option>
-            </select>
-            <input value={basis} onChange={(event) => setBasis(event.target.value)} placeholder="근거" aria-label="관계 근거" className="field" />
-          </div>
-          <button type="button" onClick={() => void addRelation()} className="btn mt-3">
-            관계 추가
-          </button>
-        </section>
+        <RelationEditor
+          documentId={form.id}
+          csrf={csrf}
+          relations={form.relations}
+          relationTypes={relationTypes}
+          onChanged={refreshStored}
+          onError={setError}
+        />
       ) : null}
       {!creating && form.id ? (
         <>
