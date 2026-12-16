@@ -32,7 +32,13 @@ const GROUPS = [
       { href: "/studio/profile", label: "프로필 복구" },
     ],
   },
-  { title: "방문자", links: [{ href: "/studio/inquiries", label: "문의" }] },
+  {
+    title: "방문자",
+    links: [
+      { href: "/studio/questions", label: "AI 질문" },
+      { href: "/studio/inquiries", label: "문의" },
+    ],
+  },
 ];
 
 export function AdminFrame({ children, showReview = true }: { children: React.ReactNode; showReview?: boolean }) {

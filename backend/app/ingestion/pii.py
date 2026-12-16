@@ -39,3 +39,11 @@ def scan_restricted_knowledge_text(text: str, *, context: str) -> list[str]:
     if _DOB.search(text):
         findings.append(f"{context}:date_of_birth")
     return findings
+
+def mask_pii(text: str) -> str:
+    """Replace contact details and secrets with placeholders before storage."""
+    text = _BEARER.sub("[token]", text)
+    text = _API_KEY.sub(lambda m: f"{m.group(1)}=[secret]", text)
+    text = _EMAIL.sub("[email]", text)
+    text = _RRN.sub("[id]", text)
+    return _PHONE.sub("[phone]", text)

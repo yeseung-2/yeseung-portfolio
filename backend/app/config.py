@@ -49,6 +49,7 @@ class Settings(BaseSettings):
 
     inquiry_retention_days: int = Field(default=90, ge=1)
     inquiry_auto_delete: bool = False
+    chat_query_retention_days: int = Field(default=90, ge=1)
 
     @field_validator("edge_proxy_secret", mode="before")
     @classmethod

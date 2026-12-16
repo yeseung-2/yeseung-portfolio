@@ -15,6 +15,8 @@ const LINK_DIM = "rgba(10, 10, 11, 0.06)";
 const LINK_ACTIVE = "#0066cc";
 const LABEL = "#0a0a0b";
 const MAX_FIT_ZOOM = 2;
+const MIN_ZOOM = 0.3;
+const MAX_ZOOM = 5;
 
 function endpointId(value: unknown): string {
   if (typeof value === "object" && value !== null && "id" in value) return String((value as { id?: unknown }).id ?? "");
@@ -97,14 +99,20 @@ export function GraphCanvas({
     const instance = graphRef.current;
     if (!instance || size.width < 1 || size.height < 1) return;
     instance.zoomToFit(reduced ? 0 : 120, 56, (node) => visibleIdsRef.current.has(String(node.id)));
-    if (instance.zoom() > MAX_FIT_ZOOM) instance.zoom(MAX_FIT_ZOOM, reduced ? 0 : 120);
+    window.setTimeout(() => {
+      const zoom = instance.zoom();
+      const clamped = Math.min(MAX_FIT_ZOOM, Math.max(MIN_ZOOM, zoom));
+      if (clamped !== zoom) instance.zoom(clamped, reduced ? 0 : 120);
+    }, reduced ? 0 : 140);
   }, [reduced, size.height, size.width]);
 
+  // Fit once the layout has settled, and again only when the width changes.
+  // Height-only changes (mobile address bar showing/hiding) must not refit,
+  // or the graph jumps in scale while the user is pinching or panning.
+  const settled = useRef(false);
   useEffect(() => {
-    const key = `${size.width}x${size.height}:${data.nodes.length}`;
-    if (size.width < 1 || size.height < 1 || fittedKey.current === key) return;
-    const instance = graphRef.current;
-    if (!instance) return;
+    const key = `${size.width}:${data.nodes.length}`;
+    if (!settled.current || size.width < 1 || size.height < 1 || fittedKey.current === key) return;
     const handle = window.requestAnimationFrame(() => {
       fittedKey.current = key;
       fit();
@@ -112,11 +120,18 @@ export function GraphCanvas({
     return () => window.cancelAnimationFrame(handle);
   }, [data.nodes.length, fit, size.height, size.width]);
 
+  const handleEngineStop = useCallback(() => {
+    if (settled.current) return;
+    settled.current = true;
+    fittedKey.current = `${size.width}:${data.nodes.length}`;
+    fit();
+  }, [data.nodes.length, fit, size.width]);
+
   const zoomBy = useCallback(
     (factor: number) => {
       const instance = graphRef.current;
       if (!instance) return;
-      instance.zoom(Math.min(6, Math.max(0.25, instance.zoom() * factor)), reduced ? 0 : 160);
+      instance.zoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, instance.zoom() * factor)), reduced ? 0 : 160);
     },
     [reduced],
   );
@@ -193,7 +208,7 @@ export function GraphCanvas({
 
   return (
     <div className="absolute inset-0 bg-paper">
-      <div ref={frame} className="absolute inset-0 min-h-0 min-w-0" aria-hidden="true">
+      <div ref={frame} className="absolute inset-0 min-h-0 min-w-0 touch-none overscroll-contain" aria-hidden="true">
         {size.width > 0 && size.height > 0 ? (
           <ForceGraph2D
             ref={graphRef}
@@ -204,6 +219,9 @@ export function GraphCanvas({
             enableNodeDrag
             enableZoomInteraction
             enablePanInteraction
+            minZoom={MIN_ZOOM}
+            maxZoom={MAX_ZOOM}
+            onEngineStop={handleEngineStop}
             nodeLabel={() => ""}
             nodeVisibility={nodeVisibility}
             linkVisibility={linkVisibility}
@@ -221,8 +239,8 @@ export function GraphCanvas({
             }}
             d3AlphaDecay={0.06}
             d3VelocityDecay={0.35}
-            cooldownTicks={reduced ? 0 : 60}
-            warmupTicks={reduced ? 80 : 20}
+            cooldownTicks={reduced ? 0 : 120}
+            warmupTicks={reduced ? 120 : 60}
           />
         ) : null}
       </div>

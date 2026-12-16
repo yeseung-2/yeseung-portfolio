@@ -10,7 +10,8 @@ from __future__ import annotations
 import os
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
+from app.config import get_settings
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.admin.sessions import (
@@ -565,3 +566,23 @@ def source_transfer_plan(request: Request) -> dict:
     documents, relations = repository.transfer_inputs()
     plan = build_source_transfer_plan(documents, relations, {})
     return plan.summary()
+
+
+@router.get("/chat-queries")
+def list_chat_queries_route(
+    request: Request,
+    status: str | None = Query(default=None, max_length=40),
+    skip: int = Query(default=0, ge=0, le=100_000),
+) -> dict:
+    from app.chat_log import list_chat_queries
+
+    require_admin(request)
+    manager = getattr(request.app.state, "neo4j", None)
+    if manager is None or not manager.is_connected:
+        raise HTTPException(status_code=503, detail="neo4j_unavailable")
+    try:
+        return list_chat_queries(
+            manager, status=status, skip=skip, retention_days=get_settings().chat_query_retention_days
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=503, detail="neo4j_unavailable") from exc

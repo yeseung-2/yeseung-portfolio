@@ -5,6 +5,7 @@ import os
 from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from app.chat_log import record_chat_query
 from app.config import get_settings
 from app.database import Neo4jConnectionError
 from app.embedding import encode_texts
@@ -89,16 +90,25 @@ def chat(
                 include_trace=include_trace,
             )
     except RetrievalServiceError as exc:
+        record_chat_query(manager, question=body.question, status="error")
         raise HTTPException(
             status_code=503, detail={"error": "retrieval_failed", "error_type": str(exc)}
         ) from exc
     except (GenerationServiceError, LLMError) as exc:
+        record_chat_query(manager, question=body.question, status="error")
         raise HTTPException(
             status_code=502, detail={"error": "generation_failed", "error_type": type(exc).__name__}
         ) from exc
     except Neo4jConnectionError as exc:
         raise HTTPException(status_code=503, detail={"error": "retrieval_unavailable"}) from exc
 
+    record_chat_query(
+        manager,
+        question=body.question,
+        status=str(payload.get("status") or "unknown"),
+        citations=[str(c) for c in payload.get("citations") or []],
+        request_id=payload.get("request_id"),
+    )
     if not include_trace:
         payload.pop("retrieval_trace", None)
         payload.pop("validation", None)
